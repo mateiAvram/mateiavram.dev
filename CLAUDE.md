@@ -6,7 +6,10 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
 
 ## Stack
 
-- Next.js 16 (App Router, `src/` folder, Cache Components on), React 19, TypeScript, Tailwind CSS 4.
+- Next.js 16 (App Router, `src/` folder), React 19, TypeScript, Tailwind CSS 4. All from
+  `create-next-app` 16.5 defaults: Cache Components and Partial Prefetching are on, and
+  Tailwind is loaded through the `@tailwindcss/turbopack` loader in `next.config.ts` (no
+  PostCSS config), as this version's docs describe.
 - Node.js 26, pinned in `.nvmrc` and `engines`; npm.
 - Tests: Vitest 5 + React Testing Library in jsdom; coverage with `@vitest/coverage-v8`;
   mutation testing with Stryker (`@stryker-mutator/vitest-runner`).
