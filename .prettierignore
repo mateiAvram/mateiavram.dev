@@ -1,0 +1,8 @@
+.next
+out
+build
+coverage
+reports
+.stryker-tmp
+package-lock.json
+next-env.d.ts
