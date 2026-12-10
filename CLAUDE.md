@@ -1,0 +1,47 @@
+# mateiavram.dev
+
+Personal portfolio website. Adds to the global and workspace CLAUDE.md.
+
+@AGENTS.md
+
+## Stack
+
+- Next.js 16 (App Router, `src/` folder, Cache Components on), React 19, TypeScript, Tailwind CSS 4.
+- Node.js 26, pinned in `.nvmrc` and `engines`; npm.
+- Tests: Vitest 5 + React Testing Library in jsdom; coverage with `@vitest/coverage-v8`;
+  mutation testing with Stryker (`@stryker-mutator/vitest-runner`).
+- Lint: ESLint with Next's config, typescript-eslint `strictTypeChecked` and
+  `stylisticTypeChecked`, and `eslint-config-prettier` last. Format: Prettier, default options.
+
+## Version pins (deliberate)
+
+- **TypeScript `~6.0`**: `typescript-eslint` and `eslint-config-next` support TypeScript
+  below 6.1 only. Move to 7 once both support it.
+- **ESLint `^9`**: `eslint-plugin-react`, `eslint-plugin-import` and `eslint-plugin-jsx-a11y`
+  (inside `eslint-config-next`) declare support up to ESLint 9 only, even though
+  `create-next-app` installs ESLint 10. Move to 10 once they do.
+
+## Commands
+
+- `npm run check`: format check, lint, type check, tests with coverage, build. Run before every commit.
+- `npm test`, `npm run test:coverage`, `npm run mutate`, `npm run lint`, `npm run typecheck`,
+  `npm run format`: see README.
+
+## Conventions
+
+- Next.js docs for this exact version are in `node_modules/next/dist/docs/`; read them
+  before using a Next.js API (see AGENTS.md).
+- Types: strict, plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
+  `noPropertyAccessFromIndexSignature`. Unused code is caught by ESLint
+  (`@typescript-eslint/no-unused-vars`), not by `tsc`, because Next's generated files in
+  `.next/` have unused imports.
+- `npm run typecheck` runs `next typegen` first: global types such as `LayoutProps` and
+  `PageProps` come from generated route types.
+- Tests: `*.test.tsx` next to the file they test, named after their case id
+  (`HP1: ...`), arrange/act/assert comments. Render by role and name.
+- Root layout tests render with `{ container: document }` and fake `next/font/google`
+  (Google Fonts is an outside service).
+- Async Server Components can't be unit-tested with Vitest; test them end-to-end
+  (Playwright, not set up yet).
+- Coverage minimums (in `vitest.config.mts`): 90 % lines and branches overall, 75 % lines per file.
+- Mutation score is reported, not enforced; handle surviving mutants one by one.
