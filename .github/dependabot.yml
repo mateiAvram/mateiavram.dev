@@ -1,0 +1,33 @@
+# Weekly dependency update pull requests into dev. Security alerts are separate
+# and immediate; automatic security-fix pull requests are off on purpose.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned: typescript-eslint and eslint-config-next support TypeScript < 6.1 only.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # Pinned: Next's lint plugins declare support up to ESLint 9 only.
+      - dependency-name: eslint
+        versions: [">=10.0.0"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
