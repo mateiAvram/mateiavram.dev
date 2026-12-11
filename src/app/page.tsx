@@ -9,3 +9,5 @@ export default function Home() {
     </main>
   );
 }
+
+const unused = 1;
