@@ -64,3 +64,12 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
 - Secret scanning and push protection are on (GitHub, no workflow).
 - Pushing from Claude Code: run a plain `git push` from the repo folder; `git -C … push`
   doesn't match the sandbox exclusion and fails without SSH keys.
+
+## Security findings
+
+- Sources: Dependabot alerts, CodeQL code scanning, secret scanning (all on GitHub).
+  Fetch with `gh api repos/mateiAvram/mateiavram.dev/{dependabot,code-scanning,secret-scanning}/alerts?state=open`.
+- Dismiss with `gh api -X PATCH …/alerts/<n>` plus the scanner's reason and a comment: why
+  it doesn't affect us and when to look again. Fixes go through `/deps` or `/fix` on a branch into `dev`.
+- Dismissed: Dependabot #1 and #2 (`minimatch` inside `@stryker-mutator/core`, dev-only;
+  revisit when Stryker allows `minimatch` ≥ 11.0.8).
