@@ -46,3 +46,12 @@ stryker.config.json mutation testing
 ```
 
 The mutation report is written to `reports/mutation/mutation.html`.
+
+## Workflow
+
+1. Branch from `dev`, e.g. `feat/projects-section`.
+2. Open a pull request into `dev`. CI, CodeQL and dependency review must pass.
+3. Squash-merge into `dev`; the branch is deleted automatically.
+4. To release, open a pull request from `dev` into `main` and merge it with a merge commit.
+
+`main` and `dev` only accept changes through pull requests with passing checks.

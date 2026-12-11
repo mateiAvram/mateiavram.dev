@@ -48,3 +48,19 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
   (Playwright, not set up yet).
 - Coverage minimums (in `vitest.config.mts`): 90 % lines and branches overall, 75 % lines per file.
 - Mutation score is reported, not enforced; handle surviving mutants one by one.
+
+## GitHub and CI
+
+- Branches: work branches from `dev` → PR into `dev` (squash) → PR `dev` → `main` (merge
+  commit, `dev` is kept). Never push to `dev` or `main` directly; a ruleset enforces it.
+- Required checks on every PR: `check` (`.github/workflows/ci.yml`, same steps as
+  `npm run check`), `codeql (javascript-typescript)`, `codeql (actions)` and
+  `dependency-review`. Status-check names are referenced by the ruleset: renaming a job
+  means updating the ruleset too.
+- Actions are pinned to a commit SHA with the version in a comment; Dependabot updates them.
+  Workflows get `contents: read` only, plus what a job needs.
+- Dependabot: weekly grouped update PRs into `dev`; alerts on, automatic security-fix PRs
+  off (they could only target `main`). Fix alerts through `dev`, e.g. with `/deps`.
+- Secret scanning and push protection are on (GitHub, no workflow).
+- Pushing from Claude Code: run a plain `git push` from the repo folder; `git -C … push`
+  doesn't match the sandbox exclusion and fails without SSH keys.
