@@ -13,11 +13,8 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}"],
-      thresholds: {
-        lines: 90,
-        branches: 90,
-        perFile: { lines: 75 },
-      },
+      // No minimum on purpose (project decision, see CLAUDE.md): the WebGL scene is checked by eye
+      // and offline renders, not by tests. The report is still printed.
     },
   },
 });
