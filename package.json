@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "mutate": "stryker run",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:shaders && npm run test:coverage && npm run build",
+    "check:shaders": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-shaders.mts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
