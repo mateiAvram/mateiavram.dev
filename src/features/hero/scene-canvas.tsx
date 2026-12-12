@@ -22,6 +22,19 @@ function setUniform(
   u.value = value;
 }
 
+/** Updates a Vector2 uniform in place, so the render loop doesn't allocate every frame. */
+function setVector2(
+  material: THREE.ShaderMaterial,
+  name: string,
+  x: number,
+  y: number,
+): void {
+  const v: unknown = material.uniforms[name]?.value;
+  if (!(v instanceof THREE.Vector2))
+    throw new Error(`Uniform ${name} is not a Vector2`);
+  v.set(x, y);
+}
+
 /**
  * The two render passes: the scene at the quality level's resolution into an off-screen target,
  * then a full-resolution pass that scales it up and draws the photon ring sharply on top.
@@ -92,15 +105,11 @@ function ScenePasses({
       target.setSize(width, height);
     const fov = fovAt(progress.current);
     const pitch = pitchAt(progress.current);
-    setUniform(sm, "uRes", new THREE.Vector2(width, height));
+    setVector2(sm, "uRes", width, height);
     setUniform(sm, "uTime", clock.elapsedTime);
     setUniform(sm, "uFov", fov);
     setUniform(sm, "uPitch", pitch);
-    setUniform(
-      cm,
-      "uRes",
-      new THREE.Vector2(size.width * dpr, size.height * dpr),
-    );
+    setVector2(cm, "uRes", size.width * dpr, size.height * dpr);
     setUniform(cm, "uFov", fov);
     setUniform(cm, "uPitch", pitch);
     gl.setRenderTarget(target);
@@ -150,7 +159,7 @@ export default function SceneCanvas({
 }) {
   return (
     <Canvas
-      dpr={Math.min(window.devicePixelRatio, 2)}
+      dpr={[1, 2]}
       gl={{
         antialias: false,
         alpha: false,

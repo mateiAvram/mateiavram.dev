@@ -266,7 +266,6 @@ void main() {
   float elev = asin(rd.y);
   float az = atan(rd.x, -rd.z);
   float horizon = -uHorizonDip;
-  float mh = mountainHeight(az);
 
   if (disc > 0.0 && -b - sqrt(disc) > 0.0) {
     vec3 gp = ro + rd * (-b - sqrt(disc));
@@ -282,8 +281,8 @@ void main() {
       float fres = mix(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 1.0, 0.5);
       vec3 water = vec3(0.004, 0.006, 0.012);
       float wBh = smoothstep(585.0, 505.0, sp.y);
-      vec3 refl = starfield(rr);
-      if (wBh > 0.01) refl = mix(refl, traceSky(rr), wBh);
+      vec3 refl = wBh > 0.99 ? traceSky(rr) : starfield(rr);
+      if (wBh > 0.01 && wBh <= 0.99) refl = mix(refl, traceSky(rr), wBh);
       col = mix(water, refl, fres);
       col += vec3(0.2, 0.22, 0.27) * smoothstep(6.0, 0.0, lake) * 0.012;
     } else {
@@ -298,18 +297,21 @@ void main() {
       rock += vec3(1.0, 0.62, 0.32) * glint * 0.03;
       col = mix(rock, vec3(0.004, 0.005, 0.01), smoothstep(0.7, 1.0, z) * 0.7);
     }
-  } else if (elev < horizon + mh) {
-    float t = clamp((elev - horizon) / max(mh, 1e-4), 0.0, 1.0);
-    float strata = fbm2(vec2(az * 140.0, elev * 520.0));
-    float faces = noise2(vec2(az * 60.0, 0.5));
-    vec3 rockCol = mix(vec3(0.004, 0.0045, 0.006), vec3(0.012, 0.012, 0.014), 0.55 * strata + 0.45 * faces);
-    rockCol = mix(vec3(0.006, 0.008, 0.015), rockCol, 0.35 + 0.65 * t);
-    float rim = smoothstep(0.0018, 0.0, horizon + mh - elev) * smoothstep(0.1, 0.45, abs(az));
-    col = rockCol + vec3(1.0, 0.64, 0.36) * rim * 0.25;
   } else {
-    col = traceSky(rd);
-    sky = 1.0;
-    col += vec3(0.6, 0.66, 0.8) * smoothstep(0.0015, 0.0, elev - horizon - mh) * 0.008;
+    float mh = mountainHeight(az);
+    if (elev < horizon + mh) {
+      float t = clamp((elev - horizon) / max(mh, 1e-4), 0.0, 1.0);
+      float strata = fbm2(vec2(az * 140.0, elev * 520.0));
+      float faces = noise2(vec2(az * 60.0, 0.5));
+      vec3 rockCol = mix(vec3(0.004, 0.0045, 0.006), vec3(0.012, 0.012, 0.014), 0.55 * strata + 0.45 * faces);
+      rockCol = mix(vec3(0.006, 0.008, 0.015), rockCol, 0.35 + 0.65 * t);
+      float rim = smoothstep(0.0018, 0.0, horizon + mh - elev) * smoothstep(0.1, 0.45, abs(az));
+      col = rockCol + vec3(1.0, 0.64, 0.36) * rim * 0.25;
+    } else {
+      col = traceSky(rd);
+      sky = 1.0;
+      col += vec3(0.6, 0.66, 0.8) * smoothstep(0.0015, 0.0, elev - horizon - mh) * 0.008;
+    }
   }
 
   col = 1.0 - exp(-col * 1.5);

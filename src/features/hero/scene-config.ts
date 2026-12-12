@@ -1,7 +1,8 @@
 /** Camera and black hole settings for the hero scene, shared by both render passes. */
 
-/** Converts degrees to radians. */
-const deg = (d: number): number => (d * Math.PI) / 180;
+import { MathUtils } from "three";
+
+const deg = MathUtils.degToRad;
 
 /**
  * Scene geometry, matching the storyboard's arrival frame at the start of the scroll.
@@ -20,24 +21,18 @@ export const SCENE = {
   virtualDistance: 25,
 } as const;
 
-/** Clamps x to [0, 1]. */
-const clamp01 = (x: number): number => Math.min(Math.max(x, 0), 1);
-
-/** Smooth 0-to-1 ramp between edge0 and edge1. */
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-}
-
 /** Vertical field of view for a scroll progress between 0 and 1 (the camera eases forward). */
 export function fovAt(progress: number): number {
-  return SCENE.fovStart + (SCENE.fovEnd - SCENE.fovStart) * clamp01(progress);
+  return (
+    SCENE.fovStart +
+    (SCENE.fovEnd - SCENE.fovStart) * MathUtils.clamp(progress, 0, 1)
+  );
 }
 
 /** Camera pitch for a scroll progress: level at first, then tilting down towards the lake. */
 export function pitchAt(progress: number): number {
   return (
     SCENE.pitchStart +
-    (SCENE.pitchEnd - SCENE.pitchStart) * smoothstep(0.3, 1, progress)
+    (SCENE.pitchEnd - SCENE.pitchStart) * MathUtils.smoothstep(progress, 0.3, 1)
   );
 }

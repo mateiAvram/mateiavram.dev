@@ -2,6 +2,7 @@
   "name": "mateiavram.dev",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=26"
   },
@@ -10,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
@@ -18,7 +19,7 @@
     "test:coverage": "vitest run --coverage",
     "mutate": "stryker run",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:shaders && npm run test:coverage && npm run build",
-    "check:shaders": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-shaders.mts"
+    "check:shaders": "node scripts/check-shaders.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

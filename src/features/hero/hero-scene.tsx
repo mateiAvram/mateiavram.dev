@@ -11,10 +11,13 @@ import SceneCanvas from "./scene-canvas";
 
 let webgl2Support: boolean | undefined;
 
-/** Whether this browser can create a WebGL2 context; checked once per page. */
+/** Whether this browser can create a WebGL2 context; checked once per page, the probe context is released. */
 function detectWebGL2(): boolean {
-  webgl2Support ??=
-    document.createElement("canvas").getContext("webgl2") !== null;
+  if (webgl2Support === undefined) {
+    const probe = document.createElement("canvas").getContext("webgl2");
+    webgl2Support = probe !== null;
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
   return webgl2Support;
 }
 

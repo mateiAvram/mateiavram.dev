@@ -28,5 +28,5 @@ export const DEFAULT_QUALITY: QualityName = "medium";
 
 /** Whether a string (from the URL or storage) names a quality level. */
 export function isQualityName(value: string | null): value is QualityName {
-  return value === "low" || value === "medium" || value === "high";
+  return QUALITY_NAMES.some((name) => name === value);
 }

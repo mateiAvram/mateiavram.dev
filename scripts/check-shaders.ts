@@ -1,16 +1,19 @@
 /**
  * Static check: compiles every hero shader with glslangValidator as GLSL ES 3.0 (WebGL2), with the
  * same prefix three.js adds, so a typo fails here instead of leaving a black screen in the browser.
- * Usage: node scripts/check-shaders.mts [--out <dir>]   (--out also writes the full sources, e.g. for tools/render)
+ * Usage: node scripts/check-shaders.ts [--out <dir>]
+ * --out also writes the shader sources and the scene settings (scene.json) for tools/render.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   compositeFragmentShader,
   compositeVertexShader,
 } from "../src/features/hero/shaders/composite-shader.ts";
+import { QUALITY_LEVELS } from "../src/features/hero/quality.ts";
+import { fovAt, pitchAt, SCENE } from "../src/features/hero/scene-config.ts";
 import {
   sceneFragmentShader,
   sceneVertexShader,
@@ -73,6 +76,20 @@ for (const { name, prefix, source } of shaders) {
         : String(error);
     console.error(`FAIL  ${name}\n${output}`);
   }
+}
+
+rmSync(dir, { recursive: true, force: true });
+
+if (outDir !== undefined) {
+  const camera = Array.from({ length: 101 }, (_, i) => [
+    i / 100,
+    fovAt(i / 100),
+    pitchAt(i / 100),
+  ]);
+  writeFileSync(
+    join(outDir, "scene.json"),
+    JSON.stringify({ scene: SCENE, quality: QUALITY_LEVELS, camera }, null, 2),
+  );
 }
 
 if (failed > 0) {
