@@ -25,9 +25,15 @@ uniform float uReflLift;
 uniform int uSteps;
 varying vec2 vUv;
 
-const float R_IN = 2.6;
-const float R_OUT = 14.0;
+const float PI = 3.14159265;
+const float R_IN = 3.0;
+const float R_OUT = 6.0;
+const float R_ARM = 7.0;
+const float ARM_K = 0.11;
 vec3 diskN;
+vec3 diskAx1;
+vec3 diskAx2;
+float armPhi0;
 
 float hash13(vec3 p) {
   p = fract(p * 0.1031);
@@ -108,31 +114,43 @@ vec3 starfield(vec3 d) {
   return col;
 }
 
-// Emission and opacity of the thin, cloudy accretion disk where a ray crosses it.
+// Emission and opacity where a ray crosses the disk plane: the cloudy disk plus the spiral arm
+// of planet matter that winds inward from near the camera until it becomes part of the disk.
 vec4 diskSample(vec3 p, vec3 rayDir) {
   float r = length(p);
-  if (r < R_IN || r > R_OUT) return vec4(0.0);
-  vec3 ax1 = normalize(cross(diskN, vec3(0.0, 0.0, 1.0)));
-  vec3 ax2 = cross(diskN, ax1);
-  float ang = atan(dot(p, ax2), dot(p, ax1));
-  float omega = 0.9 / pow(r, 1.5);
-  float a = ang - uTime * omega;
-  vec3 q = vec3(cos(a) * r * 0.9, sin(a) * r * 0.9, r * 1.6);
-  float dens = fbm3(q * 0.9) * 0.6 + fbm3(q * 2.7 + 11.0) * 0.4;
-  float heat = pow(R_IN / r, 1.1);
+  if (r < R_IN || r > R_ARM) return vec4(0.0);
+  float ang = atan(dot(p, diskAx2), dot(p, diskAx1));
   float beta = min(sqrt(0.5 / max(r - 1.0, 0.5)), 0.6);
   vec3 vdir = normalize(cross(diskN, p));
-  float cosT = dot(vdir, -rayDir);
   float gam = 1.0 / sqrt(1.0 - beta * beta);
-  float dop = 1.0 / (gam * (1.0 - beta * cosT));
+  float dop = 1.0 / (gam * (1.0 - beta * dot(vdir, -rayDir)));
   float boost = clamp(pow(dop, 3.0), 0.15, 4.0);
   float grav = sqrt(1.0 - 1.0 / r);
-  vec3 col = mix(vec3(0.5, 0.18, 0.06), vec3(1.0, 0.68, 0.38), clamp(heat * 1.4, 0.0, 1.0));
-  col = mix(col, vec3(1.0, 0.95, 0.88), clamp(heat * heat * 1.6, 0.0, 1.0));
-  col *= mix(vec3(1.0, 0.62, 0.42), vec3(0.92, 0.96, 1.08), clamp((dop - 0.6) / 0.9, 0.0, 1.0));
-  float alpha = clamp(dens * 1.8 - 0.35, 0.0, 1.0)
-    * smoothstep(R_OUT, R_OUT * 0.65, r) * smoothstep(R_IN, R_IN * 1.12, r);
-  return vec4(col * heat * boost * grav * 2.4, alpha);
+
+  float omega = 0.9 / pow(r, 1.5);
+  float a = ang - uTime * omega;
+  vec3 q = vec3(cos(a) * r * 1.2, sin(a) * r * 1.2, r * 2.2);
+  float dens = fbm3(q * 0.9) * 0.6 + fbm3(q * 2.7 + 11.0) * 0.4;
+  float heat = pow(R_IN / r, 1.1);
+  vec3 dcol = mix(vec3(0.5, 0.18, 0.06), vec3(1.0, 0.68, 0.38), clamp(heat * 1.4, 0.0, 1.0));
+  dcol = mix(dcol, vec3(1.0, 0.95, 0.88), clamp(heat * heat * 1.6, 0.0, 1.0));
+  dcol *= mix(vec3(1.0, 0.62, 0.42), vec3(0.92, 0.96, 1.08), clamp((dop - 0.6) / 0.9, 0.0, 1.0));
+  float da = clamp(dens * 1.8 - 0.35, 0.0, 1.0) * smoothstep(R_OUT, R_OUT * 0.8, r) * smoothstep(R_IN, R_IN * 1.1, r);
+  dcol *= heat * boost * grav * 2.6;
+
+  float s = log(R_ARM / r) / ARM_K;
+  float d = mod(ang - (armPhi0 + s) + PI, 2.0 * PI) - PI;
+  float w = 0.18 + 0.05 * r;
+  float arm = exp(-pow(d * r / w, 2.0));
+  float flow = fbm3(vec3(s * 2.5 - uTime * 0.5, d * r * 3.0, r * 0.7));
+  arm *= smoothstep(0.0, 0.8, s) * (0.35 + 0.9 * flow);
+  vec3 acol = mix(vec3(0.55, 0.17, 0.06), vec3(1.0, 0.62, 0.32), smoothstep(R_ARM, R_OUT * 0.95, r));
+  acol *= boost * grav * 1.6;
+  float aa = clamp(arm * 0.95, 0.0, 0.9);
+
+  float alpha = 1.0 - (1.0 - da) * (1.0 - aa);
+  vec3 col = (dcol * da + acol * aa) / max(alpha, 1e-4);
+  return vec4(col, alpha);
 }
 
 // Bends a ray around the black hole step by step and gathers disk light and background.
@@ -167,10 +185,23 @@ vec3 traceSky(vec3 ro, vec3 rd) {
   return col + trans * starfield(normalize(v));
 }
 
-// Half-width of the lake (as a lateral tangent) at relative depth s (0 at the camera, 1 at the horizon).
-float lakeHalfWidth(float s, float side) {
-  float w = 0.30 + 0.48 * smoothstep(0.42, 0.95, s) + 0.75 * (1.0 - smoothstep(0.0, 0.22, s));
-  return w + 0.07 * (noise2(vec2(s * 9.0, side * 4.0)) - 0.5);
+// Is a ground point (in horizon-distance units: x to the side, z ahead) inside the lake?
+// Returns a signed distance-like value: positive inside, negative on land.
+float lakeField(float x, float z) {
+  float zc = 0.3;
+  float e = pow((z - zc) / 0.46, 2.0) + pow(x / 0.34, 2.0);
+  e += 0.22 * (noise2(vec2(atan(x, z - zc) * 2.5, 3.0)) - 0.5);
+  return 1.0 - e;
+}
+
+// Height of the rocky mountain silhouette above the horizon (radians) at an azimuth.
+float mountainHeight(float az) {
+  float side = smoothstep(0.12, 0.75, abs(az));
+  float ridged = pow(1.0 - abs(2.0 * noise2(vec2(az * 13.0, 2.0)) - 1.0), 2.0);
+  float h = 0.004 + 0.004 * fbm2(vec2(az * 5.0, 7.0));
+  h += ridged * 0.034 * (0.15 + 0.85 * side);
+  h += 0.006 * fbm2(vec2(az * 45.0, 1.0)) * (0.3 + side);
+  return h;
 }
 
 void main() {
@@ -182,8 +213,11 @@ void main() {
   vec3 rd = normalize(fw + (uv.x * vec3(1.0, 0.0, 0.0) + uv.y * up) * k);
 
   diskN = normalize(vec3(0.1045 * cos(0.07), 0.9945 * cos(0.07), sin(0.07)));
+  diskAx1 = normalize(cross(diskN, vec3(0.0, 0.0, 1.0)));
+  diskAx2 = cross(diskN, diskAx1);
   vec3 bhDir = vec3(0.0, sin(uBhElev), -cos(uBhElev));
   vec3 p0 = -bhDir * uBhDist;
+  armPhi0 = atan(dot(p0, diskAx2), dot(p0, diskAx1)) - 0.7;
 
   // Planet: a sphere of radius 1 below a camera at height h, so the horizon dips by uHorizonDip.
   float h = 1.0 / cos(uHorizonDip) - 1.0;
@@ -196,50 +230,55 @@ void main() {
 
   float elev = asin(rd.y);
   float az = atan(rd.x, -rd.z);
-  float ridge = smoothstep(0.28, 0.8, abs(az)) * (0.012 + 0.05 * fbm2(vec2(az * 9.0, 1.3)));
-  ridge += 0.004 * smoothstep(0.12, 0.0, abs(az + 0.2)) * fbm2(vec2(az * 30.0, 4.0));
   float horizon = -uHorizonDip;
+  float mh = mountainHeight(az);
 
   if (disc > 0.0 && -b - sqrt(disc) > 0.0) {
     vec3 gp = ro + rd * (-b - sqrt(disc));
     vec3 n = normalize(gp - vec3(0.0, -1.0, 0.0));
-    float z = max(-gp.z, 1e-5);
-    float s = clamp(z / lh, 0.0, 1.0);
-    float u = gp.x / z;
-    float side = sign(u);
-    float edge = lakeHalfWidth(s, side) - abs(u);
-    if (edge > 0.0) {
-      vec2 w = gp.xz / lh;
-      float e = 0.002;
-      float h0 = fbm2(w * vec2(30.0, 60.0) + uTime * 0.05);
-      float hx = fbm2((w + vec2(e, 0.0)) * vec2(30.0, 60.0) + uTime * 0.05);
-      float hz = fbm2((w + vec2(0.0, e)) * vec2(30.0, 60.0) + uTime * 0.05);
-      vec3 nw = normalize(n - vec3(hx - h0, 0.0, hz - h0) * 0.012 / e);
-      vec3 rr = reflect(rd, nw);
-      rr = normalize(rr + vec3(0.0, uReflLift, 0.0));
-      float cosT = clamp(dot(-rd, nw), 0.0, 1.0);
+    float x = gp.x / lh;
+    float z = -gp.z / lh;
+    float lake = lakeField(x, z);
+    if (lake > 0.0) {
+      vec3 rr = normalize(reflect(rd, n) + vec3(0.0, uReflLift, 0.0));
+      float cosT = clamp(dot(-rd, n), 0.0, 1.0);
       float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+      fres = mix(fres, 1.0, 0.5);
       vec3 water = vec3(0.004, 0.006, 0.012);
-      vec3 refl = fres > 0.03 ? traceSky(p0, rr) : vec3(0.0);
+      float relev = asin(clamp(rr.y, -1.0, 1.0));
+      float raz = atan(rr.x, -rr.z);
+      vec3 refl;
+      if (relev < horizon + mountainHeight(raz) + 0.002) {
+        refl = vec3(0.03, 0.032, 0.042);
+      } else {
+        refl = traceSky(p0, rr);
+      }
       col = mix(water, refl, fres);
-      col += vec3(0.25, 0.27, 0.32) * smoothstep(0.012, 0.0, edge) * 0.08;
+      col += vec3(0.2, 0.22, 0.27) * smoothstep(0.035, 0.0, lake) * 0.06;
     } else {
-      vec2 w = gp.xz / lh;
-      float tex = fbm2(w * vec2(60.0, 60.0 / max(s, 0.04)));
-      vec3 rock = vec3(0.05, 0.047, 0.055) * (0.65 + 0.7 * tex);
-      float near = 1.0 - smoothstep(0.0, 0.3, s);
-      rock *= 1.0 + near * 0.6 * fbm2(w * 140.0);
-      float glint = smoothstep(0.82, 0.95, fbm2(w * 220.0 + 3.0)) * (0.4 + near);
-      rock += vec3(1.0, 0.62, 0.32) * glint * 0.06;
-      col = mix(rock, vec3(0.025, 0.03, 0.06), smoothstep(0.75, 1.0, s));
+      vec2 w = vec2(x, z) * 55.0;
+      float big = fbm2(w * 0.35);
+      float ridges = 1.0 - abs(2.0 * noise2(w * 1.3) - 1.0);
+      float fine = fbm2(w * 4.0);
+      float tex = 0.45 * big + 0.3 * ridges * ridges + 0.25 * fine;
+      vec3 rock = mix(vec3(0.03, 0.028, 0.032), vec3(0.11, 0.1, 0.105), tex);
+      rock *= 0.75 + 0.5 * smoothstep(0.45, 0.8, fbm2(w * 0.12 + 5.0));
+      float glint = smoothstep(0.86, 0.97, fbm2(w * 9.0 + 3.0)) * (1.0 - smoothstep(0.0, 0.6, z));
+      rock += vec3(1.0, 0.62, 0.32) * glint * 0.08;
+      rock += vec3(1.0, 0.6, 0.3) * smoothstep(0.2, 0.0, abs(lake + 0.04)) * 0.01;
+      col = mix(rock, vec3(0.025, 0.03, 0.06), smoothstep(0.7, 1.0, z) * 0.7);
     }
-  } else if (elev < horizon + ridge) {
-    float top = horizon + ridge - elev;
-    vec3 rockCol = vec3(0.055, 0.058, 0.07) * (0.8 + 0.4 * fbm2(vec2(az * 40.0, elev * 300.0)));
-    col = rockCol + vec3(1.0, 0.66, 0.38) * smoothstep(0.0016, 0.0, top) * 0.45 * smoothstep(0.2, 0.5, abs(az));
+  } else if (elev < horizon + mh) {
+    float t = clamp((elev - horizon) / max(mh, 1e-4), 0.0, 1.0);
+    float strata = fbm2(vec2(az * 140.0, elev * 520.0));
+    float faces = noise2(vec2(az * 60.0, 0.5));
+    vec3 rockCol = mix(vec3(0.035, 0.037, 0.048), vec3(0.075, 0.075, 0.085), 0.55 * strata + 0.45 * faces);
+    rockCol = mix(vec3(0.04, 0.05, 0.085), rockCol, 0.35 + 0.65 * t);
+    float rim = smoothstep(0.0018, 0.0, horizon + mh - elev) * smoothstep(0.1, 0.45, abs(az));
+    col = rockCol + vec3(1.0, 0.64, 0.36) * rim * 0.5;
   } else {
     col = traceSky(p0, rd);
-    col += vec3(0.7, 0.75, 0.85) * smoothstep(0.0012, 0.0, elev - horizon) * 0.05;
+    col += vec3(0.6, 0.66, 0.8) * smoothstep(0.0015, 0.0, elev - horizon - mh) * 0.03;
   }
 
   col = 1.0 - exp(-col * 1.5);

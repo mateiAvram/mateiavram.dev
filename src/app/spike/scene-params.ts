@@ -7,14 +7,13 @@ const deg = (d: number): number => (d * Math.PI) / 180;
 export interface QualityLevel {
   readonly dpr: number;
   readonly steps: number;
-  readonly particles: number;
 }
 
 /** Quality levels selectable with `?q=low|medium|high`. */
 export const QUALITY = {
-  low: { dpr: 0.5, steps: 90, particles: 1500 },
-  medium: { dpr: 0.75, steps: 150, particles: 4000 },
-  high: { dpr: 1, steps: 240, particles: 8000 },
+  low: { dpr: 0.5, steps: 90 },
+  medium: { dpr: 0.75, steps: 150 },
+  high: { dpr: 1, steps: 240 },
 } as const satisfies Record<string, QualityLevel>;
 
 /** Name of a quality level. */
@@ -26,35 +25,24 @@ export function parseQuality(search: string): QualityName {
   return q === "low" || q === "medium" ? q : "high";
 }
 
-/** Scene geometry, tuned so the frame matches the storyboard's arrival frame. */
+/**
+ * Scene geometry. The black hole sits further back than in the storyboard (smaller shadow, tighter ring),
+ * the planet curves more, and the camera pitch keeps the horizon at the storyboard's height.
+ */
 export const SCENE = {
   fovStart: deg(62),
   fovEnd: deg(56),
-  pitch: deg(7.9),
-  bhDistance: 4.33,
-  bhElevation: deg(-2.05),
-  horizonDip: deg(3.9),
-  reflectionLift: deg(2),
+  pitch: deg(5.3),
+  bhDistance: 7.5,
+  bhElevation: deg(-4.65),
+  horizonDip: deg(6.5),
+  reflectionLift: deg(3),
 } as const;
 
 /** Vertical field of view for a scroll progress between 0 and 1 (the camera eases forward). */
 export function fovAt(progress: number): number {
   const p = Math.min(Math.max(progress, 0), 1);
   return SCENE.fovStart + (SCENE.fovEnd - SCENE.fovStart) * p;
-}
-
-/** Where the black hole's shadow sits on screen, in NDC height units (y up). */
-export function blackHoleOnScreen(fov: number): {
-  centerY: number;
-  radiusY: number;
-} {
-  const t = Math.tan(fov / 2);
-  const d = SCENE.bhDistance;
-  const sinAlpha = (1.5 * Math.sqrt(3) * Math.sqrt(1 - 1 / d)) / d;
-  return {
-    centerY: Math.tan(SCENE.bhElevation - SCENE.pitch) / t,
-    radiusY: Math.tan(Math.asin(sinAlpha)) / t,
-  };
 }
 
 /** Maps a storyboard pixel (1280x720 frame) to NDC for a canvas aspect ratio and camera zoom. */
