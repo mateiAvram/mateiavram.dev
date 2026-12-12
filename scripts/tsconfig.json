@@ -4,16 +4,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "incremental": false,
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
-  "include": [
-    "./**/*.ts",
-    "../src/features/hero/**/*.ts"
-  ],
-  "exclude": [
-    "../src/**/*.test.ts",
-    "../src/**/*.test.tsx"
-  ]
+  "include": ["./**/*.ts", "../src/features/hero/**/*.ts"],
+  "exclude": ["../src/**/*.test.ts", "../src/**/*.test.tsx"]
 }
