@@ -65,9 +65,17 @@ function ScrollingScene() {
   );
 }
 
-/** The hero scene, or a short note when the browser can't render it (no WebGL2). */
+/**
+ * The hero scene, or a short note when the browser can't render it (no WebGL2). During prerendering
+ * and hydration support is unknown, so only the dark background shows until the browser has checked.
+ */
 export default function HeroScene() {
-  const webgl2 = useSyncExternalStore(subscribeNever, detectWebGL2, () => true);
+  const webgl2 = useSyncExternalStore<boolean | null>(
+    subscribeNever,
+    detectWebGL2,
+    () => null,
+  );
+  if (webgl2 === null) return <div className="fixed inset-0 bg-[#05070f]" />;
   if (!webgl2) {
     return (
       <p role="status" className="p-8 text-[#d3d5db]">
