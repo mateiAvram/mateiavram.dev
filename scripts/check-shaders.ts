@@ -5,7 +5,7 @@
  * --out also writes the shader sources and the scene settings (scene.json) for tools/render.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -58,27 +58,34 @@ const shaders = [
 
 const outIndex = process.argv.indexOf("--out");
 const outDir = outIndex >= 0 ? process.argv[outIndex + 1] : undefined;
+if (outIndex >= 0 && (outDir === undefined || outDir.startsWith("--"))) {
+  console.error("--out needs a directory");
+  process.exit(2);
+}
+if (outDir !== undefined) mkdirSync(outDir, { recursive: true });
 const dir = mkdtempSync(join(tmpdir(), "shaders-"));
 let failed = 0;
 
-for (const { name, prefix, source } of shaders) {
-  const file = join(dir, name);
-  writeFileSync(file, prefix + source);
-  if (outDir !== undefined) writeFileSync(join(outDir, name), source);
-  try {
-    execFileSync("glslangValidator", [file], { stdio: "pipe" });
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failed++;
-    const output =
-      error instanceof Error && "stdout" in error
-        ? String(error.stdout)
-        : String(error);
-    console.error(`FAIL  ${name}\n${output}`);
+try {
+  for (const { name, prefix, source } of shaders) {
+    const file = join(dir, name);
+    writeFileSync(file, prefix + source);
+    if (outDir !== undefined) writeFileSync(join(outDir, name), source);
+    try {
+      execFileSync("glslangValidator", [file], { stdio: "pipe" });
+      console.log(`ok    ${name}`);
+    } catch (error) {
+      failed++;
+      const output =
+        error instanceof Error && "stdout" in error
+          ? String(error.stdout)
+          : String(error);
+      console.error(`FAIL  ${name}\n${output}`);
+    }
   }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
 }
-
-rmSync(dir, { recursive: true, force: true });
 
 if (outDir !== undefined) {
   const camera = Array.from({ length: 101 }, (_, i) => [

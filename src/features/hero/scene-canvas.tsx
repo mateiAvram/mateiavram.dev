@@ -74,9 +74,9 @@ function ScenePasses({
       uReflLift: { value: SCENE.reflectionLift },
       uMag: { value: SCENE.magnification },
       uVirtDist: { value: SCENE.virtualDistance },
-      uSteps: { value: level.steps },
+      uSteps: { value: 240 },
     }),
-    [level.steps],
+    [],
   );
   const compositeUniforms = useMemo(
     () => ({
@@ -109,6 +109,7 @@ function ScenePasses({
     setUniform(sm, "uTime", clock.elapsedTime);
     setUniform(sm, "uFov", fov);
     setUniform(sm, "uPitch", pitch);
+    setUniform(sm, "uSteps", level.steps);
     setVector2(cm, "uRes", size.width * dpr, size.height * dpr);
     setUniform(cm, "uFov", fov);
     setUniform(cm, "uPitch", pitch);

@@ -54,6 +54,7 @@ function ScrollingScene() {
     return () => {
       trigger.kill();
       gsap.ticker.remove(tick);
+      gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
     };
   }, []);

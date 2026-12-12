@@ -67,10 +67,9 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
 - Quality: the visitor picks Low/Medium/High (`quality-control.tsx`); saved in `localStorage`
   (`hero-quality`); `?q=` sets the starting level. No automatic switching (user's decision).
 - No WebGL2: a short status note instead of the scene. No still-image fallback yet (decide later).
-- `npm run check:shaders` (`scripts/check-shaders.mts`) compiles every shader with
+- `npm run check:shaders` (`scripts/check-shaders.ts`) compiles every shader with
   `glslangValidator` as GLSL ES 3.0 with three.js's prefix; add new shaders to its list.
-  `--out <dir>` writes the sources for `tools/render/render.py`, which mirrors `scene-config.ts`
-  and `quality.ts` (update it when those change).
+  `--out <dir>` writes the sources and the scene settings (`scene.json`) that `tools/render/render.py` reads.
 
 ## GitHub and CI
 
