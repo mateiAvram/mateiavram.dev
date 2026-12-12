@@ -13,6 +13,7 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
 - Node.js 26, pinned in `.nvmrc` and `engines`; npm.
 - Tests: Vitest 5 + React Testing Library in jsdom; coverage with `@vitest/coverage-v8`;
   mutation testing with Stryker (`@stryker-mutator/vitest-runner`).
+- Hero scene: three.js + React Three Fiber 9, GSAP ScrollTrigger + Lenis for scroll.
 - Lint: ESLint with Next's config, typescript-eslint `strictTypeChecked` and
   `stylisticTypeChecked`, and `eslint-config-prettier` last. Format: Prettier, default options.
 
@@ -26,7 +27,9 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
 
 ## Commands
 
-- `npm run check`: format check, lint, type check, tests with coverage, build. Run before every commit.
+- `npm run check`: format check, lint, type check, shader check, tests with coverage report, build.
+  Run before every commit. Locally the build can fail on the Claude Code sandbox's placeholder files
+  in this folder (`.claude/`, `.mcp.json`); run it on a fresh clone in `$TMPDIR` instead.
 - `npm test`, `npm run test:coverage`, `npm run mutate`, `npm run lint`, `npm run typecheck`,
   `npm run format`: see README.
 
@@ -46,15 +49,34 @@ Personal portfolio website. Adds to the global and workspace CLAUDE.md.
   (Google Fonts is an outside service).
 - Async Server Components can't be unit-tested with Vitest; test them end-to-end
   (Playwright, not set up yet).
-- Coverage minimums (in `vitest.config.mts`): 90 % lines and branches overall, 75 % lines per file.
+- **No coverage minimum (deliberate project decision, 2026-12-12; deviates from the general test
+  principles):** tests cover what a visitor sees and does (controls, text, notes), not the rendered
+  WebGL image. The coverage report is still printed. Revisit when the scene settles.
+- No screenshot tests: the scene is checked by eye and with offline renders (`tools/render/`).
 - Mutation score is reported, not enforced; handle surviving mutants one by one.
+
+## Hero scene (`src/features/hero/`)
+
+- Two render passes (`scene-canvas.tsx`): the scene shader (`shaders/scene-shader.ts`) renders at
+  the quality level's `renderScale` into an off-screen target; the composite shader
+  (`shaders/composite-shader.ts`) scales it up and draws the photon ring at full resolution, only
+  where the scene's alpha (sky mask) is 1. Keep both shaders' camera maths identical.
+- The black hole is art-directed: traced as seen from `SCENE.virtualDistance` and magnified by
+  `SCENE.magnification` (`scene-config.ts`), so the ring hugs the shadow while it fills the sky.
+  The planet and lake in the scene shader are a placeholder until the terrain step.
+- Quality: the visitor picks Low/Medium/High (`quality-control.tsx`); saved in `localStorage`
+  (`hero-quality`); `?q=` sets the starting level. No automatic switching (user's decision).
+- No WebGL2: a short status note instead of the scene. No still-image fallback yet (decide later).
+- `npm run check:shaders` (`scripts/check-shaders.ts`) compiles every shader with
+  `glslangValidator` as GLSL ES 3.0 with three.js's prefix; add new shaders to its list.
+  `--out <dir>` writes the sources and the scene settings (`scene.json`) that `tools/render/render.py` reads.
 
 ## GitHub and CI
 
 - Branches: work branches from `dev` → PR into `dev` (squash) → PR `dev` → `main` (merge
   commit, `dev` is kept). Never push to `dev` or `main` directly; a ruleset enforces it.
 - Required checks on every PR: `check` (`.github/workflows/ci.yml`, same steps as
-  `npm run check`), `codeql (javascript-typescript)`, `codeql (actions)` and
+  `npm run check`; it installs `glslang-tools` for the shader check), `codeql (javascript-typescript)`, `codeql (actions)` and
   `dependency-review`. Status-check names are referenced by the ruleset: renaming a job
   means updating the ruleset too.
 - Actions are pinned to a commit SHA with the version in a comment; Dependabot updates them.
