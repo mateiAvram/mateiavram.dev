@@ -81,7 +81,7 @@ export default function SpikeScene() {
   }, [quality]);
 
   return (
-    <div ref={track} className="relative h-[400vh] bg-[#05070f] text-[#ece9e4]">
+    <div ref={track} className="relative h-[700vh] bg-[#05070f] text-[#ece9e4]">
       <div className="fixed inset-0">
         {quality !== null && (
           <Canvas
